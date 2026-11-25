@@ -143,11 +143,122 @@
       "name": "browser-agent",
       "displayName": "Browser Agent & QA Automation",
       "description": "Autonomous human-like browser control and professional ISTQB QA testing powered by native Rust CDP (agent-browser, zero Playwright). Generates 5-dimension test matrices, executes E2E UI and API contract tests, verifies 0 console errors, and files structured defect reports."
+    },
+    {
+      "name": "design-taste-frontend",
+      "displayName": "Design Taste Frontend",
+      "description": "Anti-slop frontend skill for landing pages, portfolios, and redesigns. The agent reads the brief, infers the right design direction, and ships interfaces that do not look templated. Real design systems when applicable, audit-first on redesigns, strict pre-flight check."
+    },
+    {
+      "name": "explore",
+      "displayName": "Explore — Codebase Research",
+      "description": "Deep codebase exploration, architectural research, and solution discovery. Use when investigating problems, understanding complex flows, or evaluating technical approaches without jumping straight into code mutation or TDD."
+    },
+    {
+      "name": "flutter-screenshots",
+      "displayName": "Flutter Screenshots — Store Captures",
+      "description": "Automate App Store & Google Play screenshot generation for Flutter apps. Scans routing and screens, scores high-value marketing screens, generates self-contained mock harness, runs native simulator captures (iPhone 6.9\", iPad 13\", Android Phone/Tablet), strips alpha channels, and validates exact store resolutions."
+    },
+    {
+      "name": "flutter-ui",
+      "displayName": "Flutter UI — Design-Token Builder",
+      "description": "Build Flutter UI from Figma MCP or image input. Scans src for design tokens (colors, sizes, text styles), existing components, and naming conventions before writing a single line of code. Never hard-codes values."
+    },
+    {
+      "name": "gpt-taste",
+      "displayName": "GPT Taste — Editorial & GSAP Motion",
+      "description": "Elite UX/UI & Advanced GSAP Motion Engineer. Enforces Python-driven true randomization for layout variance, strict AIDA page structure, wide editorial typography (bans 6-line wraps), gapless bento grids, strict GSAP ScrollTriggers (pinning, stacking, scrubbing), inline micro-images, and massive section spacing."
+    },
+    {
+      "name": "image-to-code",
+      "displayName": "Image to Code — Visual Implementation",
+      "description": "Elite website image-to-code skill for Codex. For visually important web tasks, it must first generate the design image(s) itself, deeply analyze them, then implement the website to match them as closely as possible. In Codex, it must prefer large, readable, section-specific images instead of tiny compressed boards, generate fresh standalone images for sections or detail views instead of cropping old ones, avoid lazy under-generation, avoid cards-inside-cards-inside-cards UI, and keep the hero clean, spacious, readable, and visible on a small laptop."
+    },
+    {
+      "name": "mobile-agent",
+      "displayName": "Mobile Agent — iOS & Android QA",
+      "description": "Test mobile apps using connected iOS WebDriverAgent or Android UiAutomator2 backends. Verify MCP availability, device selection and driver readiness before actions; collect snapshots and evidence without claiming unexecuted tests passed."
+    },
+    {
+      "name": "redesign-existing-projects",
+      "displayName": "Redesign Existing Projects",
+      "description": "Upgrades existing websites and apps to premium quality. Audits current design, identifies generic AI patterns, and applies high-end design standards without breaking functionality. Works with any CSS framework or vanilla CSS."
+    },
+    {
+      "name": "sdd",
+      "displayName": "SDD — Software Design Document",
+      "description": "Create a Software Design Document (SDD) defining component architecture, data contracts, API schemas, and platform compatibility before planning. Use in Tier 3 (Full Pipeline) or when modifying interfaces, hooks, databases, or multi-platform contracts."
+    },
+    {
+      "name": "threejs-animation",
+      "displayName": "Three.js — Animation",
+      "description": "Three.js animation - keyframe animation, skeletal animation, morph targets, animation mixing. Use when animating objects, playing GLTF animations, creating procedural motion, or blending animations."
+    },
+    {
+      "name": "threejs-fundamentals",
+      "displayName": "Three.js — Fundamentals",
+      "description": "Three.js scene setup, cameras, renderer, Object3D hierarchy, coordinate systems. Use when setting up 3D scenes, creating cameras, configuring renderers, managing object hierarchies, or working with transforms."
+    },
+    {
+      "name": "threejs-geometry",
+      "displayName": "Three.js — Geometry",
+      "description": "Three.js geometry creation - built-in shapes, BufferGeometry, custom geometry, instancing. Use when creating 3D shapes, working with vertices, building custom meshes, or optimizing with instanced rendering."
+    },
+    {
+      "name": "threejs-interaction",
+      "displayName": "Three.js — Interaction",
+      "description": "Three.js interaction - raycasting, controls, mouse/touch input, object selection. Use when handling user input, implementing click detection, adding camera controls, or creating interactive 3D experiences."
+    },
+    {
+      "name": "threejs-lighting",
+      "displayName": "Three.js — Lighting",
+      "description": "Three.js lighting - light types, shadows, environment lighting. Use when adding lights, configuring shadows, setting up IBL, or optimizing lighting performance."
+    },
+    {
+      "name": "threejs-loaders",
+      "displayName": "Three.js — Loaders",
+      "description": "Three.js asset loading - GLTF, textures, images, models, async patterns. Use when loading 3D models, textures, HDR environments, or managing loading progress."
+    },
+    {
+      "name": "threejs-materials",
+      "displayName": "Three.js — Materials",
+      "description": "Three.js materials - PBR, basic, phong, shader materials, material properties. Use when styling meshes, working with textures, creating custom shaders, or optimizing material performance."
+    },
+    {
+      "name": "threejs-postprocessing",
+      "displayName": "Three.js — Postprocessing",
+      "description": "Three.js post-processing - EffectComposer, bloom, DOF, screen effects. Use when adding visual effects, color grading, blur, glow, or creating custom screen-space shaders."
+    },
+    {
+      "name": "threejs-shaders",
+      "displayName": "Three.js — Shaders",
+      "description": "Three.js shaders - GLSL, ShaderMaterial, uniforms, custom effects. Use when creating custom visual effects, modifying vertices, writing fragment shaders, or extending built-in materials."
+    },
+    {
+      "name": "threejs-textures",
+      "displayName": "Three.js — Textures",
+      "description": "Three.js textures - texture types, UV mapping, environment maps, texture settings. Use when working with images, UV coordinates, cubemaps, HDR environments, or texture optimization."
+    },
+    {
+      "name": "vibesec",
+      "displayName": "VibeSec — Security Review",
+      "description": "Security-first code review & vulnerability prevention (IDOR, XSS, CSRF, SSRF, SQLi, Auth/JWT, Mass Assignment, Sensitive Data Exposure). Use when writing web features, designing endpoints, or auditing security."
+    },
+    {
+      "name": "video-demo",
+      "displayName": "Video Demo — Product Screencasts",
+      "description": "Films a web app as narrated, zooming, cursor-driven demo videos with retina screenshots, either from a repo it builds and mocks or from a live URL as it is served. Use when the user asks for a demo video, product video, walkthrough, screencast, screen recording of an app or of a URL, hero or landing-page footage, app screenshots for a website, \"show off this feature\", \"record a demo of <url>\", or wants to add, re-film, re-narrate or fix a demo scene."
+    },
+    {
+      "name": "video-shotcraft",
+      "displayName": "Video Shotcraft — Cinematic Product Videos",
+      "description": "Create cinematic product videos from shot recipe cards, a validated template, and code/audio assets (Remotion + real page screenshots + 2.5D camera moves + beat-synced cuts + sound design). Use when the user asks to turn a frontend project or webpage into a product video, says \"use video-shotcraft to make a video/promo\", names the Ink Press template or asks to reproduce its effect, or wants a single shot card's motion. 用镜头配方卡 + 已验收模板 + 代码/音频资产制作电影感产品视频（Remotion + 真实页面截图 + 2.5D 运镜 + 节奏卡点 + 声音设计）。当用户要求\"用 video-shotcraft 做视频/宣传片\"、把前端项目/网页做成产品视频、点名 Ink Press 模板或要求复刻模板片效果，或要用镜头卡做单个动效镜头时使用。"
     }
   ],
   "minClaudeVersion": "1.0.0",
   "screenshots": [],
   "changelog": {
+    "2.4.0": "Added unified mobile-agent with direct iOS WebDriverAgent (WDA) and Android UiAutomator2 REST engines, token-efficient accessibility snapshots with stable @ref handles, ISTQB mobile QA templates, and DSH/Claude/Antigravity MCP registration. Added video-demo and video-shotcraft product video skills.",
     "2.3.0": "Added Supergraph Team multi-agent orchestration engine with git worktree isolation and live monitor dashboard (:3333). Added native Rust CDP browser-agent (zero Playwright) with ISTQB test matrix and defect reporting. Expanded specialized subagent suite to 7 agents (plan-writer, plan-reviewer, executor, qa-tester, security-auditor, diagnostician, code-reviewer). Modularized documentation architecture.",
     "2.2.0": "Added 8 new skills: diagnose (6-phase structured debugging), handoff (session compaction), triage (issue state machine), caveman (~75% token compression), prd (conversation → PRD → GitHub Issue), architecture (HTML + Mermaid report), prototype (throwaway validation), zoom-out (domain module map). Added CONTEXT.md shared vocabulary system — analyze, plan, and review read/write it to reduce cross-session inconsistency. Added 4 smart automation hooks: SessionStart (loads vocab, reminds about handoff, activates caveman flag), PostToolUse Bash (detects test failures → suggests diagnose), PreCompact (urgent handoff reminder with plan status), UserPromptSubmit (detects caveman/triage trigger phrases).",
     "2.1.0": "Integrated Serena MCP across all skills — diagnostics, symbol navigation, safe rename/replace. Added /supergraph:serena foundation skill. Optimized skills for token efficiency: flutter-dart-code-review and database-migrations reduced by ~85% with reference content in separate companion files. Scan now reuses .supergraph-env when branch unchanged.",

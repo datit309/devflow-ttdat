@@ -46,6 +46,6 @@ Supergraph skills are installed as OpenCode skills. Use `/skills` and pick the s
 - Use Serena MCP tools when available for diagnostics and symbol impact.
 - Caveman always-on: strip articles/filler, keep code/numbers/paths exact, bullets over prose, auto-suspend for safety warnings only.
 
-## OpenCode limitations
+## OpenCode integration
 
-OpenCode skills are invoked through `/skills`, not `/supergraph:*` slash commands. Bash hooks from Claude Code are not active on OpenCode; trigger workflow skills manually. Caveman compression is still always-on via this instruction file — no hook needed.
+OpenCode skills are invoked through `/skills`, not `/supergraph:*` slash commands. Hooks are active via `plugins/supergraph.ts` (installed to `~/.config/opencode/plugins/` and `.opencode/plugins/`): bash-guard (destructive block), plan guard (warn if no plan), system injection (mandatory workflow + CONTEXT.md + handoff + caveman), prompt hints, and session progress. Restart OpenCode after `install.sh --platform opencode` to load the plugin.
