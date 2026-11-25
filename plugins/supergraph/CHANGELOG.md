@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.4.1 - 2026-11-25
+
+### Fixed
+
+- **Security & Isolation**:
+  - Blocked path traversal via `sessionId` and symlink-ancestor `cwd` escapes across `TeamEngine`, DSH routes (`index.js`), and `sg-team-ui.js`.
+  - Enforced strict loopback/`chrome-extension:` `Origin` whitelist and `OPTIONS` preflight handling (eliminated wildcard CORS CSRF vectors).
+  - Replaced `execSync` shell interpolation with `execFileSync` in WDA (`src/wda/tunnel.js`) and UiAutomator2 (`src/uiautomator2/tunnel.js`) tunnel helpers.
+- **Team MCP & Live UI Reliability**:
+  - Persisted `worktreeDir`/`worktreeBranch` on `sg_task_claim` and `greenOutput` on `sg_task_complete` via `TeamEngine.updateTask`.
+  - Fixed direct `sg_task_verify_merge` (`!hasWorktree`) to run `test_cmd` synchronously via `spawnSync`, catching non-zero exits and signal-killed processes before marking merged.
+  - Fixed `/api/init-demo` to create all 4 DAG tasks and fixed `sg-team-ui.js` CLI entrypoint detection via `realpathSync` for npm `bin` and symlinked installs.
+- **Portability & Installer**:
+  - Guarded Chrome Relay extension auto-installer in `plugins/supergraph/install.sh` behind `--dry-run` and `SUPERGRAPH_SKIP_EXTENSION=1`.
+  - Converted 50 git-tracked absolute symlinks (`.codex-plugin/*`, `.opencode/*`) to portable relative symlinks and added 3 missing `.opencode/skills` entries (`mobile-agent`, `video-demo`, `video-shotcraft`).
+  - Removed hardcoded personal `/Users/` paths from `sg-team-ui.js` and `skills/video-demo/engine/studio/voice.ts`.
+- **Packaging & Docs Parity**:
+  - Updated `plugins/supergraph/.mcp.json` to resolve bundled Node MCP servers via `${CLAUDE_PLUGIN_ROOT}`.
+  - Aligned `.dsh-plugin/cordis.patch.yml` (`id: supergraph`), `plugins/supergraph/package.json` (`agent-browser` dependency + full `files` list), `package-lock.json`, and `bump-version.sh`.
+  - Synced `AGENTS.md`, `CLAUDE.md`, `OPENCODE.md`, and `plugins/supergraph/.claude-plugin/marketplace.json` (44/44 skills).
+
 ## 2.4.0 - 2026-10-30
 
 ### Added

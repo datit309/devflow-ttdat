@@ -1,6 +1,6 @@
 {
   "name": "supergraph-dsh",
-  "version": "2.4.0",
+  "version": "2.4.1",
   "description": "Supergraph workflow and MCP integration for DeepSeek Harness (DSH)",
   "author": "datit309",
   "license": "MIT",

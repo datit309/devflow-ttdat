@@ -1,6 +1,6 @@
 {
   "name": "supergraph",
-  "version": "2.4.0",
+  "version": "2.4.1",
   "description": "Evidence-gated AI coding workflow: scan → analyze → plan → TDD → execute → fix → verify → review, powered by Codebase Memory MCP >= 0.10.8,<0.11.0 with optional Serena LSP intelligence, 7 specialized subagents, native Rust CDP browser/API automation, blast-radius checks, and independent review.",
   "author": {
     "name": "datit309",

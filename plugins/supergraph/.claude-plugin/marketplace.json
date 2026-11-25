@@ -1,6 +1,6 @@
 {
   "name": "supergraph",
-  "version": "2.4.0",
+  "version": "2.4.1",
   "graphProvider": "Codebase Memory",
   "displayName": "Supergraph — Graph-Driven AI Workflows",
   "tagline": "Evidence-gated coding workflows powered by Codebase Memory MCP.",
@@ -258,6 +258,7 @@
   "minClaudeVersion": "1.0.0",
   "screenshots": [],
   "changelog": {
+    "2.4.1": "Security, portability, and reliability patch: blocked path traversal/CSRF on Team UI & DSH routes, fixed Team MCP state persistence and direct test gate, guarded install.sh --dry-run, converted 50 absolute symlinks to relative, aligned Claude ${CLAUDE_PLUGIN_ROOT} MCP paths and DSH bundle, switched mobile tunnels to execFileSync, and synced all 44 skills across docs and manifests.",
     "2.4.0": "Added unified mobile-agent with direct iOS WebDriverAgent (WDA) and Android UiAutomator2 REST engines, token-efficient accessibility snapshots with stable @ref handles, ISTQB mobile QA templates, and DSH/Claude/Antigravity MCP registration. Added video-demo and video-shotcraft product video skills.",
     "2.3.0": "Added Supergraph Team multi-agent orchestration engine with git worktree isolation and live monitor dashboard (:3333). Added native Rust CDP browser-agent (zero Playwright) with ISTQB test matrix and defect reporting. Expanded specialized subagent suite to 7 agents (plan-writer, plan-reviewer, executor, qa-tester, security-auditor, diagnostician, code-reviewer). Modularized documentation architecture.",
     "2.2.0": "Added 8 new skills: diagnose (6-phase structured debugging), handoff (session compaction), triage (issue state machine), caveman (~75% token compression), prd (conversation → PRD → GitHub Issue), architecture (HTML + Mermaid report), prototype (throwaway validation), zoom-out (domain module map). Added CONTEXT.md shared vocabulary system — analyze, plan, and review read/write it to reduce cross-session inconsistency. Added 4 smart automation hooks: SessionStart (loads vocab, reminds about handoff, activates caveman flag), PostToolUse Bash (detects test failures → suggests diagnose), PreCompact (urgent handoff reminder with plan status), UserPromptSubmit (detects caveman/triage trigger phrases).",
