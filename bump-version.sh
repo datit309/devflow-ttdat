@@ -5,6 +5,7 @@ REPO_ROOT="$(cd "$(dirname "$0")" && pwd)"
 PLUGIN_DIR="$REPO_ROOT/plugins/supergraph"
 
 ROOT_PKG="$REPO_ROOT/package.json"
+ROOT_LOCK="$REPO_ROOT/package-lock.json"
 PLUGIN_PKG="$PLUGIN_DIR/package.json"
 
 PLUGIN_JSON="$PLUGIN_DIR/.claude-plugin/plugin.json"
@@ -27,6 +28,8 @@ with open(path, 'r', encoding='utf-8') as f:
 
 if 'version' in d:
     d['version'] = ver
+    if isinstance(d.get('packages'), dict) and isinstance(d['packages'].get(''), dict) and 'version' in d['packages']['']:
+        d['packages']['']['version'] = ver
 elif 'plugins' in d and isinstance(d['plugins'], list):
     for p in d['plugins']:
         if isinstance(p, dict) and 'version' in p:
@@ -58,6 +61,7 @@ fi
 echo "Bumping version from $current to $new_version..."
 
 bump_json_version "$ROOT_PKG" "$new_version"
+bump_json_version "$ROOT_LOCK" "$new_version"
 bump_json_version "$PLUGIN_PKG" "$new_version"
 bump_json_version "$PLUGIN_JSON" "$new_version"
 bump_json_version "$MARKET_JSON" "$new_version"

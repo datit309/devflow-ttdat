@@ -79,3 +79,59 @@ test('runtime code contains zero hardcoded personal /Users/ paths', () => {
 
   assert.deepEqual(hits, [], `Found hardcoded /Users/ paths in runtime files: ${hits.join(', ')}`)
 })
+
+test('Claude .mcp.json resolves bundled node MCP servers via CLAUDE_PLUGIN_ROOT', () => {
+  const mcp = JSON.parse(fs.readFileSync(path.join(repoRoot, 'plugins/supergraph/.mcp.json'), 'utf8'))
+  for (const [server, script] of [
+    ['supergraph-team', 'bin/sg-team-mcp.js'],
+    ['supergraph-browser', 'bin/sg-browser-mcp.js'],
+    ['supergraph-wda', 'bin/sg-wda-mcp.js'],
+    ['supergraph-uiautomator2', 'bin/sg-uiautomator2-mcp.js']
+  ]) {
+    assert.deepEqual(
+      mcp.mcpServers?.[server]?.args,
+      [`\${CLAUDE_PLUGIN_ROOT}/${script}`],
+      `plugins/supergraph/.mcp.json ${server} must use \${CLAUDE_PLUGIN_ROOT}/${script}`
+    )
+  }
+})
+
+test('root .dsh-plugin/cordis.patch.yml includes supergraph plugin entry matching bundled patch', () => {
+  const rootPatch = fs.readFileSync(path.join(repoRoot, '.dsh-plugin/cordis.patch.yml'), 'utf8')
+  assert.ok(
+    rootPatch.includes('id: supergraph') && rootPatch.includes('name: supergraph'),
+    '.dsh-plugin/cordis.patch.yml must include id: supergraph and name: supergraph'
+  )
+})
+
+test('package metadata, lockfile version, and bump-version.sh stay aligned', () => {
+  const rootPkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'))
+  const pluginPkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'plugins/supergraph/package.json'), 'utf8'))
+  const lockfile = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package-lock.json'), 'utf8'))
+  const bumpScript = fs.readFileSync(path.join(repoRoot, 'bump-version.sh'), 'utf8')
+
+  assert.equal(pluginPkg.version, rootPkg.version)
+  assert.equal(lockfile.version, rootPkg.version, 'package-lock.json version must match package.json')
+  assert.equal(lockfile.packages?.['']?.version, rootPkg.version, 'package-lock.json packages[""].version must match package.json')
+  assert.ok(pluginPkg.dependencies?.['agent-browser'], 'plugins/supergraph/package.json must declare agent-browser dependency')
+
+  const requiredFiles = [
+    'agents',
+    'hooks',
+    'hooks.json',
+    'mcp_config.json',
+    'plugin.json',
+    'extensions',
+    'scripts',
+    'themes',
+    '.claude-plugin',
+    '.codex-plugin',
+    '.dsh-plugin',
+    '.opencode-plugin'
+  ]
+  for (const entry of requiredFiles) {
+    assert.ok(pluginPkg.files?.includes(entry), `plugins/supergraph/package.json files missing ${entry}`)
+  }
+
+  assert.ok(bumpScript.includes('package-lock.json'), 'bump-version.sh must update package-lock.json')
+})

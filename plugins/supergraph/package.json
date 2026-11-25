@@ -25,11 +25,25 @@
     "index.js",
     "client.js",
     "cordis.patch.yml",
+    "plugin.json",
+    "hooks.json",
+    "mcp_config.json",
+    ".mcp.json",
+    "settings.json",
     "skills",
+    "agents",
+    "hooks",
+    "extensions",
+    "scripts",
+    "themes",
     "references",
     "team",
     "bin",
     "src",
+    ".claude-plugin",
+    ".codex-plugin",
+    ".dsh-plugin",
+    ".opencode-plugin",
     "AGENTS.md"
   ],
   "dsh": {
@@ -66,5 +80,8 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/datit309/supergraph.git"
+  },
+  "dependencies": {
+    "agent-browser": "^0.39.1"
   }
 }

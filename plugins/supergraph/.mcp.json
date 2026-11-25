@@ -10,19 +10,19 @@
     },
     "supergraph-team": {
       "command": "node",
-      "args": ["bin/sg-team-mcp.js"]
+      "args": ["${CLAUDE_PLUGIN_ROOT}/bin/sg-team-mcp.js"]
     },
     "supergraph-browser": {
       "command": "node",
-      "args": ["bin/sg-browser-mcp.js"]
+      "args": ["${CLAUDE_PLUGIN_ROOT}/bin/sg-browser-mcp.js"]
     },
     "supergraph-wda": {
       "command": "node",
-      "args": ["bin/sg-wda-mcp.js"]
+      "args": ["${CLAUDE_PLUGIN_ROOT}/bin/sg-wda-mcp.js"]
     },
     "supergraph-uiautomator2": {
       "command": "node",
-      "args": ["bin/sg-uiautomator2-mcp.js"]
+      "args": ["${CLAUDE_PLUGIN_ROOT}/bin/sg-uiautomator2-mcp.js"]
     }
   }
 }
