@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
-import { TeamEngine } from '../team/engine.js'
+import { TeamEngine, sanitizeSessionId } from '../team/engine.js'
 
 test('TeamEngine - strict session isolation and no leakage', async (t) => {
   const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'sg-session-leak-test-'))
@@ -55,5 +55,28 @@ test('sg-team-ui server - strictly isolates state when sessionId query param is 
   }
 
   assert.equal(state.mission, null, 'HTTP state for session-B must NOT fallback to session-A!')
+})
+
+test('TeamEngine - rejects path traversal and invalid sessionIds without leaking state.json', async (t) => {
+  const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'sg-session-traversal-'))
+  t.after(() => {
+    fs.rmSync(tmpRepo, { recursive: true, force: true })
+  })
+
+  // Shared mission without sessionId
+  const sharedEngine = new TeamEngine(tmpRepo, null)
+  sharedEngine.initMission({ objective: 'Shared Secret Mission', baseBranch: 'main' })
+
+  for (const bad of ['..', '.', '../state', '../../etc/passwd', 'a/b', 'a\\b', 'bad\0id', 'x'.repeat(129)]) {
+    assert.equal(sanitizeSessionId(bad), null, `sanitizeSessionId must reject ${JSON.stringify(bad)}`)
+    assert.equal(sharedEngine._getSessionStatePath(bad), null, `_getSessionStatePath must reject ${JSON.stringify(bad)}`)
+    const loaded = sharedEngine._loadState(bad)
+    assert.equal(loaded.mission, null, `_loadState must not fall back to state.json for invalid sid ${JSON.stringify(bad)}`)
+    assert.throws(() => {
+      sharedEngine._saveState({ mission: null, tasks: [] }, bad)
+    }, /Invalid sessionId/i, `_saveState must refuse invalid sid ${JSON.stringify(bad)}`)
+  }
+
+  assert.equal(sanitizeSessionId('session-A_1.0'), 'session-A_1.0')
 })
 

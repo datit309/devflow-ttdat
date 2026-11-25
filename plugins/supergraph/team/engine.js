@@ -2,6 +2,53 @@ import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 
+const SESSION_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
+
+export function sanitizeSessionId(sid) {
+  if (typeof sid !== 'string') return null
+  if (!SESSION_ID_RE.test(sid) || sid.includes('..')) return null
+  return sid
+}
+
+export function isAllowedOrigin(origin) {
+  if (!origin) return true
+  try {
+    const u = new URL(origin)
+    if (u.protocol === 'chrome-extension:') return true
+    if (
+      (u.protocol === 'http:' || u.protocol === 'https:') &&
+      (u.hostname === '127.0.0.1' || u.hostname === 'localhost' || u.hostname === '::1' || u.hostname === '[::1]')
+    ) {
+      return true
+    }
+    return false
+  } catch {
+    return false
+  }
+}
+
+function resolveCanonicalPath(p) {
+  const abs = path.resolve(p)
+  try {
+    return fs.realpathSync(abs)
+  } catch {
+    return abs
+  }
+}
+
+export function isWithinAllowedRoots(targetPath, allowedRoots = []) {
+  if (typeof targetPath !== 'string' || !targetPath.trim()) return false
+  const resolvedTarget = resolveCanonicalPath(targetPath)
+  for (const root of allowedRoots) {
+    if (!root) continue
+    const resolvedRoot = resolveCanonicalPath(root)
+    if (resolvedTarget === resolvedRoot || resolvedTarget.startsWith(resolvedRoot + path.sep)) {
+      return true
+    }
+  }
+  return false
+}
+
 export class TeamEngine {
   constructor(repoRoot = process.cwd(), sessionId = null) {
     this.repoRoot = repoRoot || process.cwd()
@@ -12,13 +59,25 @@ export class TeamEngine {
   }
 
   _getSessionStatePath(sid) {
-    const s = sid || this.sessionId
-    if (!s) return null
-    return path.join(this.sessionsDir, `${s}.json`)
+    const raw = sid !== undefined ? sid : this.sessionId
+    if (!raw) return null
+    const safe = sanitizeSessionId(raw)
+    if (!safe) return null
+    const resolvedBase = path.resolve(this.sessionsDir)
+    const candidate = path.resolve(resolvedBase, `${safe}.json`)
+    if (!candidate.startsWith(resolvedBase + path.sep)) return null
+    return candidate
   }
 
   _loadState(sid) {
-    const sessionPath = this._getSessionStatePath(sid)
+    const rawSid = sid !== undefined ? sid : this.sessionId
+    if (rawSid && !sanitizeSessionId(rawSid)) {
+      return {
+        mission: null,
+        tasks: []
+      }
+    }
+    const sessionPath = this._getSessionStatePath(rawSid)
     if (sessionPath && fs.existsSync(sessionPath)) {
       try {
         const raw = fs.readFileSync(sessionPath, 'utf8')
@@ -34,7 +93,7 @@ export class TeamEngine {
     try {
       const raw = fs.readFileSync(this.statePath, 'utf8')
       const parsed = JSON.parse(raw)
-      const targetSid = sid !== undefined ? sid : this.sessionId
+      const targetSid = rawSid
       if (targetSid && parsed?.mission?.sessionId && parsed.mission.sessionId !== targetSid) {
         return {
           mission: null,
@@ -51,11 +110,14 @@ export class TeamEngine {
   }
 
   _saveState(state, sid) {
+    const rawSid = sid !== undefined ? sid : this.sessionId
+    if (rawSid && !sanitizeSessionId(rawSid)) {
+      throw new Error(`Invalid sessionId: ${rawSid}`)
+    }
     if (!fs.existsSync(this.stateDir)) {
       fs.mkdirSync(this.stateDir, { recursive: true })
     }
-    const targetSid = sid || this.sessionId
-    const sessionPath = this._getSessionStatePath(targetSid)
+    const sessionPath = this._getSessionStatePath(rawSid)
     if (sessionPath) {
       if (!fs.existsSync(this.sessionsDir)) {
         fs.mkdirSync(this.sessionsDir, { recursive: true })
@@ -182,6 +244,21 @@ export class TeamEngine {
     const task = state.tasks.find(t => t.id === taskId)
     if (!task) throw new Error(`Task not found: ${taskId}`)
     task.status = 'merged'
+    task.updatedAt = Date.now()
+    this._saveState(state)
+    return task
+  }
+
+  updateTask(taskId, patch = {}) {
+    const state = this._loadState()
+    const task = state.tasks.find(t => t.id === taskId)
+    if (!task) throw new Error(`Task not found: ${taskId}`)
+    const allowed = ['worktreeDir', 'worktreeBranch', 'greenOutput', 'redOutput', 'diff', 'assignedTo', 'status']
+    for (const key of allowed) {
+      if (Object.prototype.hasOwnProperty.call(patch, key)) {
+        task[key] = patch[key]
+      }
+    }
     task.updatedAt = Date.now()
     this._saveState(state)
     return task

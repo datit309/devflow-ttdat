@@ -1,7 +1,7 @@
 import readline from 'node:readline'
 import fs from 'node:fs'
 import path from 'node:path'
-import { spawn, exec } from 'node:child_process'
+import { spawn, spawnSync, exec } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { TeamEngine } from './engine.js'
 import { WorktreeManager } from './worktree.js'
@@ -262,9 +262,11 @@ export class TeamMcpServer {
           const mission = this.engine.getMission()
           const baseBranch = mission?.baseBranch || 'HEAD'
           worktreeInfo = this.wt.createWorktree(args.task_id, baseBranch)
-          task.worktreeDir = worktreeInfo.worktreeDir
-          task.worktreeBranch = worktreeInfo.branch
-          this.engine._saveState(this.engine._loadState()) // persist worktree paths
+          const updated = this.engine.updateTask(args.task_id, {
+            worktreeDir: worktreeInfo.worktreeDir,
+            worktreeBranch: worktreeInfo.branch
+          })
+          Object.assign(task, updated)
         }
 
         return {
@@ -349,10 +351,9 @@ export class TeamMcpServer {
         if (this.wt.hasWorktree(args.task_id)) {
           this.wt.removeWorktree(args.task_id)
         }
-        const task = this.engine.markMerged({ taskId: args.task_id })
+        let task = this.engine.markMerged({ taskId: args.task_id })
         if (args.summary) {
-          task.greenOutput = args.summary
-          this.engine._saveState(this.engine._loadState())
+          task = this.engine.updateTask(args.task_id, { greenOutput: args.summary })
         }
         return {
           content: [{ type: 'text', text: JSON.stringify(task, null, 2) }],
@@ -369,13 +370,27 @@ export class TeamMcpServer {
         if (!hasWorktree) {
           let testLog = ''
           if (args.test_cmd) {
-            try {
-              const res = exec(args.test_cmd, { cwd: this.repoRoot })
-            } catch (err) {
-              // ignore
+            const testRes = spawnSync(args.test_cmd, {
+              cwd: this.repoRoot,
+              shell: true,
+              encoding: 'utf8'
+            })
+            const exitCode = testRes.status ?? (testRes.error ? 1 : 0)
+            testLog = `${testRes.stdout || ''}\n${testRes.stderr || (testRes.error ? testRes.error.message : '')}`.trim()
+            if (exitCode !== 0) {
+              return {
+                content: [{
+                  type: 'text',
+                  text: `Verification test failed before direct merge with exit code ${exitCode}:\n${testLog}`
+                }],
+                isError: true
+              }
             }
           }
-          const task = this.engine.markMerged({ taskId: args.task_id })
+          let task = this.engine.markMerged({ taskId: args.task_id })
+          if (testLog) {
+            task = this.engine.updateTask(args.task_id, { greenOutput: testLog })
+          }
           return {
             content: [{
               type: 'text',
