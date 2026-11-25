@@ -131,7 +131,8 @@ async function findEdgePython(): Promise<string | null> {
   const { execFile } = await import('node:child_process');
   const { promisify } = await import('node:util');
   const exec = promisify(execFile);
-  for (const py of ['/Users/trantandat/miniconda3/bin/python3', 'python3']) {
+  const candidates = [process.env.EDGE_TTS_PYTHON, 'python3'].filter((x): x is string => Boolean(x));
+  for (const py of candidates) {
     try {
       const { stdout } = await exec(py, ['-c', 'import edge_tts; print("ok")']);
       if (stdout.trim() === 'ok') {
