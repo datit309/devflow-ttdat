@@ -2,7 +2,7 @@
  * Android ADB Device Discovery and Port Forwarding Tunnel (adb forward).
  */
 
-import { execSync, spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 
 export class UiAutomator2DeviceTunnel {
   constructor(options = {}) {
@@ -17,7 +17,7 @@ export class UiAutomator2DeviceTunnel {
   async listDevices() {
     const devices = []
     try {
-      const output = execSync('adb devices -l', { encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'], timeout: 3000 })
+      const output = execFileSync('adb', ['devices', '-l'], { encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'], timeout: 3000 })
       const lines = output.split('\n').slice(1) // Skip "List of devices attached"
 
       for (const line of lines) {
@@ -50,8 +50,9 @@ export class UiAutomator2DeviceTunnel {
    */
   forwardPort(serial = null) {
     try {
-      const prefix = serial ? `adb -s ${serial}` : 'adb'
-      execSync(`${prefix} forward tcp:${this.localPort} tcp:${this.remotePort}`, {
+      const args = serial ? ['-s', serial] : []
+      args.push('forward', `tcp:${this.localPort}`, `tcp:${this.remotePort}`)
+      execFileSync('adb', args, {
         stdio: ['pipe', 'pipe', 'ignore'],
         timeout: 3000,
       })
@@ -66,8 +67,9 @@ export class UiAutomator2DeviceTunnel {
    */
   isServerInstalled(serial = null) {
     try {
-      const prefix = serial ? `adb -s ${serial}` : 'adb'
-      const pkgs = execSync(`${prefix} shell pm list packages`, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'], timeout: 4000 })
+      const args = serial ? ['-s', serial] : []
+      args.push('shell', 'pm', 'list', 'packages')
+      const pkgs = execFileSync('adb', args, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'], timeout: 4000 })
       return pkgs.includes('io.appium.uiautomator2.server')
     } catch {
       return false
