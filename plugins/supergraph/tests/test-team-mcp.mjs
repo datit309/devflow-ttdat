@@ -109,6 +109,11 @@ test('TeamMcpServer - protocol handling & tools lifecycle', async (t) => {
   assert.equal(claimData.status, 'claimed')
   assert.ok(claimData.worktreeDir && fs.existsSync(claimData.worktreeDir))
 
+  // 5b. Verify worktreeDir & worktreeBranch persisted to disk
+  const reloadedAfterClaim = server.engine.getTask('oauth-jwt')
+  assert.equal(reloadedAfterClaim.worktreeDir, claimData.worktreeDir, 'worktreeDir must persist to disk')
+  assert.equal(reloadedAfterClaim.worktreeBranch, claimData.worktreeBranch, 'worktreeBranch must persist to disk')
+
   // Make change in worktree
   fs.writeFileSync(path.join(claimData.worktreeDir, 'jwt.js'), 'export const sign = () => "jwt";\n')
 
@@ -197,6 +202,56 @@ test('TeamMcpServer - protocol handling & tools lifecycle', async (t) => {
   assert.equal(completeRes.isError, false)
   const completedTask = JSON.parse(completeRes.content[0].text)
   assert.equal(completedTask.status, 'merged')
+  const reloadedCompleted = server.engine.getTask('direct-complete-task')
+  assert.equal(reloadedCompleted.greenOutput, 'Direct commit verification', 'summary greenOutput must persist to disk')
+
+  // 11. Test direct verify_merge without worktree enforces failing test_cmd
+  await server.executeTool('sg_task_create', {
+    id: 'direct-verify-task',
+    title: 'Direct Verify Task',
+    wave: 3
+  })
+  await server.executeTool('sg_task_claim', {
+    task_id: 'direct-verify-task',
+    worker_id: 'worker-direct',
+    auto_worktree: false
+  })
+  const failedDirectVerify = await server.executeTool('sg_task_verify_merge', {
+    task_id: 'direct-verify-task',
+    test_cmd: 'node -e "console.error(\'boom\'); process.exit(1)"'
+  })
+  assert.equal(failedDirectVerify.isError, true, 'failing test_cmd in direct verify_merge must fail')
+  assert.notEqual(server.engine.getTask('direct-verify-task').status, 'merged', 'task must NOT be marked merged when test_cmd fails')
+
+  // Signal-killed test_cmd must also fail and NOT merge
+  const killedDirectVerify = await server.executeTool('sg_task_verify_merge', {
+    task_id: 'direct-verify-task',
+    test_cmd: 'node -e "process.kill(process.pid, \'SIGKILL\')"'
+  })
+  assert.equal(killedDirectVerify.isError, true, 'signal-killed test_cmd must fail')
+  assert.notEqual(server.engine.getTask('direct-verify-task').status, 'merged', 'task must NOT be marked merged when test_cmd is killed by signal')
+
+  const passedDirectVerify = await server.executeTool('sg_task_verify_merge', {
+    task_id: 'direct-verify-task',
+    test_cmd: 'node -e "process.exit(0)"'
+  })
+  assert.equal(passedDirectVerify.isError, false)
+  assert.equal(server.engine.getTask('direct-verify-task').status, 'merged')
+
+  // 12. Invalid session_id must fail without poisoning server.sessionId
+  const prevSid = server.sessionId
+  const poisonedCall = await server.handleMessage({
+    jsonrpc: '2.0',
+    id: 99,
+    method: 'tools/call',
+    params: {
+      name: 'sg_team_init',
+      arguments: { objective: 'Evil', session_id: '../../evil' }
+    }
+  })
+  assert.equal(poisonedCall.result.isError, true)
+  assert.equal(server.sessionId, prevSid, 'invalid session_id must not poison server.sessionId')
+  assert.equal(server.engine.sessionId, prevSid, 'invalid session_id must not poison engine.sessionId')
 })
 
 test('TeamMcpServer - stdio binary integration', async (t) => {

@@ -275,6 +275,10 @@ fi
 # Auto-install Chrome Relay Extension
 _ext_installer="$source_dir/extensions/chrome-relay/scripts/install-extension.sh"
 if [ -f "$_ext_installer" ]; then
-  printf '\n'
-  bash "$_ext_installer"
+  if [ "$dry_run" -eq 1 ]; then
+    printf '\n[DRY RUN] Would run Chrome Relay extension installer: %s\n' "$_ext_installer"
+  elif [ "${SUPERGRAPH_SKIP_EXTENSION:-0}" != "1" ]; then
+    printf '\n'
+    bash "$_ext_installer"
+  fi
 fi

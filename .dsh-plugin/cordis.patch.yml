@@ -1,5 +1,7 @@
 # Supergraph plugin bundle for DeepSeek Harness (DSH)
 - insert:
+    - id: supergraph
+      name: supergraph
     - id: mcp-codebase-memory
       name: '@deepseek-ai/dsh-mcp-client'
       config:

@@ -216,6 +216,18 @@ All checks pass before merge.
 | `wda_swipe`                      | Swipe gesture (up/down/left/right)                  |
 | `wda_screenshot`                 | Capture real device screenshot PNG to disk          |
 | `wda_handle_alert`               | Accept / dismiss system permission dialogs          |
+| **UiAutomator2 Android tools** (via `supergraph-uiautomator2` / `mcp__supergraph-uiautomator2__*`) | |
+| `uiauto_status`                   | Check UiAutomator2 Server health                    |
+| `uiauto_device_list`              | List connected Android devices and emulators (ADB)  |
+| `uiauto_session_start`            | Launch app test session on Android device           |
+| `uiauto_snapshot`                | Compact token-efficient Accessibility Tree with @ref|
+| `uiauto_tap`                     | Tap element by @ref or coordinate (x, y)            |
+| `uiauto_fill`                    | Fill input field by @ref                            |
+| `uiauto_press_keycode`           | Press Android keycode (Back=4, Home=3, Enter=66)    |
+| `uiauto_hide_keyboard`           | Hide soft virtual keyboard                          |
+| `uiauto_swipe`                   | Swipe gesture (up/down/left/right)                  |
+| `uiauto_screenshot`              | Capture Android device screenshot PNG to disk       |
+| `uiauto_handle_alert`            | Accept / dismiss runtime permission dialogs         |
 | **UI Skills** (via `ui-skills` / `mcp__ui-skills__*`) | |
 | `list_skills`                     | List skills from UI Skills registry (https://www.ui-skills.com) |
 | `get_skill`                      | Fetch skill markdown by discovery name or slug      |

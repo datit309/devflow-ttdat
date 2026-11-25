@@ -2,7 +2,7 @@
  * iOS Device Discovery and USB Tunnel Manager (iproxy / usbmuxd).
  */
 
-import { execSync, spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 
 export class WdaDeviceTunnel {
   constructor(options = {}) {
@@ -19,12 +19,12 @@ export class WdaDeviceTunnel {
 
     // 1. Try idevice_id (libimobiledevice - Real Devices via USB)
     try {
-      const output = execSync('idevice_id -l', { encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'], timeout: 3000 })
+      const output = execFileSync('idevice_id', ['-l'], { encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'], timeout: 3000 })
       const udids = output.split('\n').map(s => s.trim()).filter(Boolean)
       for (const udid of udids) {
         let name = 'iOS Device'
         try {
-          name = execSync(`ideviceinfo -u ${udid} -k DeviceName`, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] }).trim()
+          name = execFileSync('ideviceinfo', ['-u', udid, '-k', 'DeviceName'], { encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'], timeout: 3000 }).trim()
         } catch {}
         devices.push({
           udid,
@@ -37,7 +37,7 @@ export class WdaDeviceTunnel {
 
     // 2. Try xcrun simctl list devices (Booted Simulators)
     try {
-      const simOutput = execSync('xcrun simctl list devices booted -j', { encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'], timeout: 3000 })
+      const simOutput = execFileSync('xcrun', ['simctl', 'list', 'devices', 'booted', '-j'], { encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'], timeout: 3000 })
       const parsed = JSON.parse(simOutput)
       if (parsed.devices) {
         for (const [runtime, list] of Object.entries(parsed.devices)) {

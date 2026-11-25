@@ -1,1 +1,1 @@
-/Users/trantandat/GIC/Freelancer/supergraph/plugins/supergraph/AGENTS.md
+../../../plugins/supergraph/AGENTS.md

@@ -105,7 +105,7 @@ export class WorktreeManager {
       encoding: 'utf8'
     })
 
-    const exitCode = res.status ?? (res.error ? 1 : 0)
+    const exitCode = res.status ?? 1
     const stdout = res.stdout || ''
     const stderr = res.stderr || (res.error ? res.error.message : '')
 
