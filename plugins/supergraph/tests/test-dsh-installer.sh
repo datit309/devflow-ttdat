@@ -66,6 +66,11 @@ test_real_install_and_idempotency() {
   occurrences="$(grep -c 'mcp-codebase-memory' "$mock_dsh/cordis.patch.yml" || true)"
   test "$occurrences" -eq 1 || fail "cordis.patch.yml duplicated entries (found $occurrences)"
 
+  # Verify SUPERGRAPH_SKIP_EXTENSION=1 left mock_home untouched
+  if [ -n "$(find "$mock_home" -mindepth 1 -print -quit)" ]; then
+    fail "SUPERGRAPH_SKIP_EXTENSION=1 unexpectedly wrote to HOME: $(find "$mock_home" -mindepth 1)"
+  fi
+
   printf 'PASS: dsh installer real execution and idempotency\n'
 }
 

@@ -54,10 +54,14 @@ test('.opencode/skills has 1:1 parity with plugins/supergraph/skills', () => {
 test('runtime code contains zero hardcoded personal /Users/ paths', () => {
   const runtimeFiles = [
     'plugins/supergraph/index.js',
-    'plugins/supergraph/client.js',
-    'plugins/supergraph/skills/video-demo/engine/studio/voice.ts'
+    'plugins/supergraph/client.js'
   ]
-  for (const dir of ['plugins/supergraph/bin', 'plugins/supergraph/team', 'plugins/supergraph/src']) {
+  for (const dir of [
+    'plugins/supergraph/bin',
+    'plugins/supergraph/team',
+    'plugins/supergraph/src',
+    'plugins/supergraph/skills/video-demo/engine'
+  ]) {
     const absDir = path.join(repoRoot, dir)
     const walk = (d) => {
       for (const ent of fs.readdirSync(d, { withFileTypes: true })) {

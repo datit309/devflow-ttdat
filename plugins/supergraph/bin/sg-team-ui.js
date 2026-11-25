@@ -46,9 +46,13 @@ function findStateRoot(startDir) {
 }
 
 export function createTeamUiServer({ repoRoot = process.cwd(), allowedRoots } = {}) {
+  const envRoots = (process.env.SUPERGRAPH_ALLOWED_ROOTS || '')
+    .split(path.delimiter)
+    .map(s => s.trim())
+    .filter(Boolean)
   const trustedRoots = Array.isArray(allowedRoots)
     ? allowedRoots.filter(Boolean)
-    : [repoRoot, process.env.DSH_WORKSPACE, process.cwd()].filter(Boolean)
+    : [repoRoot, process.env.DSH_WORKSPACE, process.cwd(), ...envRoots].filter(Boolean)
 
   const corsHeaders = (origin) => (origin ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {})
 
@@ -233,7 +237,13 @@ function openBrowser(url) {
   } catch {}
 }
 
-const isEntrypoint = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+const isEntrypoint = Boolean(process.argv[1]) && (() => {
+  try {
+    return fs.realpathSync(path.resolve(process.argv[1])) === fs.realpathSync(fileURLToPath(import.meta.url))
+  } catch {
+    return path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+  }
+})()
 
 if (isEntrypoint) {
   const server = createTeamUiServer({ repoRoot: process.cwd() })

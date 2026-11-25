@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { spawn, spawnSync, exec } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { TeamEngine } from './engine.js'
+import { TeamEngine, sanitizeSessionId } from './engine.js'
 import { WorktreeManager } from './worktree.js'
 
 export class TeamMcpServer {
@@ -184,7 +184,13 @@ export class TeamMcpServer {
   }
 
   async executeTool(name, args = {}) {
+    if (args.session_id && !sanitizeSessionId(args.session_id)) {
+      throw new Error(`Invalid sessionId: ${args.session_id}`)
+    }
     const sid = args.session_id || this.sessionId || process.env.DSH_SESSION_ID || null
+    if (sid && !sanitizeSessionId(sid)) {
+      throw new Error(`Invalid sessionId: ${sid}`)
+    }
     if (sid && sid !== this.engine.sessionId) {
       this.sessionId = sid
       this.engine.sessionId = sid
@@ -368,6 +374,12 @@ export class TeamMcpServer {
 
         const hasWorktree = this.wt.hasWorktree(args.task_id)
         if (!hasWorktree) {
+          if (!taskObj) {
+            return {
+              content: [{ type: 'text', text: `Task not found: ${args.task_id}` }],
+              isError: true
+            }
+          }
           let testLog = ''
           if (args.test_cmd) {
             const testRes = spawnSync(args.test_cmd, {
@@ -375,13 +387,14 @@ export class TeamMcpServer {
               shell: true,
               encoding: 'utf8'
             })
-            const exitCode = testRes.status ?? (testRes.error ? 1 : 0)
+            const exitCode = testRes.status ?? 1
+            const signalNote = testRes.signal ? ` (terminated by signal ${testRes.signal})` : ''
             testLog = `${testRes.stdout || ''}\n${testRes.stderr || (testRes.error ? testRes.error.message : '')}`.trim()
             if (exitCode !== 0) {
               return {
                 content: [{
                   type: 'text',
-                  text: `Verification test failed before direct merge with exit code ${exitCode}:\n${testLog}`
+                  text: `Verification test failed before direct merge with exit code ${exitCode}${signalNote}:\n${testLog}`
                 }],
                 isError: true
               }

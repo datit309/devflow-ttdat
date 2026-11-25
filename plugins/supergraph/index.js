@@ -110,6 +110,15 @@ export function apply(ctx) {
           res.end(JSON.stringify({ error: 'Forbidden: untrusted origin' }))
           return
         }
+        if (req?.method === 'OPTIONS') {
+          res.writeHead(204, {
+            ...corsHeaders(origin),
+            'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+            'Access-Control-Allow-Headers': 'Content-Type'
+          })
+          res.end()
+          return
+        }
         res.writeHead(200, {
           'Content-Type': 'text/html; charset=utf-8',
           ...corsHeaders(origin)
@@ -127,6 +136,15 @@ export function apply(ctx) {
         if (origin && !isAllowedOrigin(origin)) {
           res.writeHead(403, { 'Content-Type': 'application/json' })
           res.end(JSON.stringify({ error: 'Forbidden: untrusted origin' }))
+          return
+        }
+        if (req?.method === 'OPTIONS') {
+          res.writeHead(204, {
+            ...corsHeaders(origin),
+            'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+            'Access-Control-Allow-Headers': 'Content-Type'
+          })
+          res.end()
           return
         }
 
@@ -157,7 +175,12 @@ export function apply(ctx) {
         }
         if (!trustedRoots.includes(process.cwd())) trustedRoots.push(process.cwd())
         const defaultRoot = path.resolve(root, '../..')
-        if (!trustedRoots.includes(defaultRoot)) trustedRoots.push(defaultRoot)
+        if (
+          fs.existsSync(path.join(defaultRoot, 'plugins', 'supergraph', 'package.json')) &&
+          !trustedRoots.includes(defaultRoot)
+        ) {
+          trustedRoots.push(defaultRoot)
+        }
 
         const candidateRoots = []
         if (cwd && isWithinAllowedRoots(cwd, trustedRoots)) {

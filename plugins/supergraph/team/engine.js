@@ -29,10 +29,18 @@ export function isAllowedOrigin(origin) {
 
 function resolveCanonicalPath(p) {
   const abs = path.resolve(p)
-  try {
-    return fs.realpathSync(abs)
-  } catch {
-    return abs
+  const missing = []
+  let cur = abs
+  while (true) {
+    try {
+      const real = fs.realpathSync(cur)
+      return missing.length ? path.join(real, ...missing.reverse()) : real
+    } catch {
+      const parent = path.dirname(cur)
+      if (parent === cur) return abs
+      missing.push(path.basename(cur))
+      cur = parent
+    }
   }
 }
 
@@ -42,7 +50,8 @@ export function isWithinAllowedRoots(targetPath, allowedRoots = []) {
   for (const root of allowedRoots) {
     if (!root) continue
     const resolvedRoot = resolveCanonicalPath(root)
-    if (resolvedTarget === resolvedRoot || resolvedTarget.startsWith(resolvedRoot + path.sep)) {
+    const prefix = resolvedRoot.endsWith(path.sep) ? resolvedRoot : resolvedRoot + path.sep
+    if (resolvedTarget === resolvedRoot || resolvedTarget.startsWith(prefix)) {
       return true
     }
   }
@@ -133,6 +142,9 @@ export class TeamEngine {
 
   initMission({ objective, baseBranch = 'HEAD', sessionId = null }) {
     const targetSid = sessionId || this.sessionId || process.env.DSH_SESSION_ID || null
+    if (targetSid && !sanitizeSessionId(targetSid)) {
+      throw new Error(`Invalid sessionId: ${targetSid}`)
+    }
     if (targetSid) {
       this.sessionId = targetSid
     }

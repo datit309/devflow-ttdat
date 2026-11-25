@@ -223,12 +223,35 @@ test('TeamMcpServer - protocol handling & tools lifecycle', async (t) => {
   assert.equal(failedDirectVerify.isError, true, 'failing test_cmd in direct verify_merge must fail')
   assert.notEqual(server.engine.getTask('direct-verify-task').status, 'merged', 'task must NOT be marked merged when test_cmd fails')
 
+  // Signal-killed test_cmd must also fail and NOT merge
+  const killedDirectVerify = await server.executeTool('sg_task_verify_merge', {
+    task_id: 'direct-verify-task',
+    test_cmd: 'node -e "process.kill(process.pid, \'SIGKILL\')"'
+  })
+  assert.equal(killedDirectVerify.isError, true, 'signal-killed test_cmd must fail')
+  assert.notEqual(server.engine.getTask('direct-verify-task').status, 'merged', 'task must NOT be marked merged when test_cmd is killed by signal')
+
   const passedDirectVerify = await server.executeTool('sg_task_verify_merge', {
     task_id: 'direct-verify-task',
     test_cmd: 'node -e "process.exit(0)"'
   })
   assert.equal(passedDirectVerify.isError, false)
   assert.equal(server.engine.getTask('direct-verify-task').status, 'merged')
+
+  // 12. Invalid session_id must fail without poisoning server.sessionId
+  const prevSid = server.sessionId
+  const poisonedCall = await server.handleMessage({
+    jsonrpc: '2.0',
+    id: 99,
+    method: 'tools/call',
+    params: {
+      name: 'sg_team_init',
+      arguments: { objective: 'Evil', session_id: '../../evil' }
+    }
+  })
+  assert.equal(poisonedCall.result.isError, true)
+  assert.equal(server.sessionId, prevSid, 'invalid session_id must not poison server.sessionId')
+  assert.equal(server.engine.sessionId, prevSid, 'invalid session_id must not poison engine.sessionId')
 })
 
 test('TeamMcpServer - stdio binary integration', async (t) => {

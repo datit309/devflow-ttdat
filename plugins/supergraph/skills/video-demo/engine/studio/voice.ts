@@ -117,16 +117,15 @@ export function resolveEdgeVoice(voiceName: string = VOICE): string {
 
 async function findEdgePython(): Promise<string | null> {
   const localPy = join(SKILL_ROOT, '.venv/bin/python3');
+  if (process.env.EDGE_TTS_PYTHON && await exists(process.env.EDGE_TTS_PYTHON)) {
+    return process.env.EDGE_TTS_PYTHON;
+  }
   if (await exists(localPy)) {
     return localPy;
   }
   const cachePy = join(VOICE_HOME, '.venv/bin/python3');
   if (await exists(cachePy)) {
     return cachePy;
-  }
-  const tmpPy = '/tmp/test_env/bin/python3';
-  if (await exists(tmpPy)) {
-    return tmpPy;
   }
   const { execFile } = await import('node:child_process');
   const { promisify } = await import('node:util');
