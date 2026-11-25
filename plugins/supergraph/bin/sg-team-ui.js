@@ -4,19 +4,17 @@ import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
 import { exec } from 'node:child_process'
-import { TeamEngine } from '../team/engine.js'
+import { fileURLToPath } from 'node:url'
+import { TeamEngine, sanitizeSessionId, isAllowedOrigin, isWithinAllowedRoots } from '../team/engine.js'
 import { getTeamUiHtml } from '../team/ui-html.js'
 
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3333
-const repoRoot = process.cwd()
 
 function findStateRoot(startDir) {
   const candidates = [
     startDir,
     process.env.DSH_WORKSPACE,
-    process.cwd(),
-    '/Users/trantandat/GIC/Freelancer',
-    '/Users/trantandat/GIC/deepseek-harness'
+    process.cwd()
   ].filter(Boolean)
 
   let newestDir = null
@@ -47,36 +45,70 @@ function findStateRoot(startDir) {
   return startDir || process.cwd()
 }
 
-const server = http.createServer((req, res) => {
-  const url = new URL(req.url, `http://127.0.0.1:${PORT}`)
-  const pathname = url.pathname
-  const sessionId = url.searchParams.get('sessionId') || null
-  const queryCwd = url.searchParams.get('cwd')
-  const cwd = queryCwd || findStateRoot(repoRoot)
-  const engine = new TeamEngine(cwd, sessionId)
+export function createTeamUiServer({ repoRoot = process.cwd(), allowedRoots } = {}) {
+  const trustedRoots = Array.isArray(allowedRoots)
+    ? allowedRoots.filter(Boolean)
+    : [repoRoot, process.env.DSH_WORKSPACE, process.cwd()].filter(Boolean)
 
-  if (pathname === '/api/state' || pathname === '/api/supergraph/team/state') {
-    res.writeHead(200, {
-      'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': '*'
-    })
-    let state = engine._loadState(sessionId)
-    if (!state || !state.mission || (Array.isArray(state.tasks) && state.tasks.length === 0)) {
-      // Fallback to shared/repo mission if session-specific state has no active mission or tasks
-      const fallback = engine._loadState(null)
-      if (fallback && fallback.mission) {
-        state = fallback
-      }
+  const corsHeaders = (origin) => (origin ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {})
+
+  return http.createServer((req, res) => {
+    const origin = req.headers.origin
+    if (origin && !isAllowedOrigin(origin)) {
+      res.writeHead(403, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ error: 'Forbidden: untrusted origin' }))
+      return
     }
-    res.end(JSON.stringify(state))
-    return
-  }
 
-  if (pathname === '/api/init-demo' && req.method === 'POST') {
-    const candidateDirs = [cwd, '/Users/trantandat/GIC/Freelancer', '/Users/trantandat/GIC/deepseek-harness'].filter(Boolean)
-    for (const c of candidateDirs) {
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, {
+        ...corsHeaders(origin),
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type'
+      })
+      res.end()
+      return
+    }
+
+    const url = new URL(req.url, `http://127.0.0.1:${PORT}`)
+    const pathname = url.pathname
+    const rawSessionId = url.searchParams.get('sessionId')
+    if (rawSessionId && !sanitizeSessionId(rawSessionId)) {
+      res.writeHead(400, { 'Content-Type': 'application/json', ...corsHeaders(origin) })
+      res.end(JSON.stringify({ error: 'Invalid sessionId' }))
+      return
+    }
+    const sessionId = rawSessionId ? sanitizeSessionId(rawSessionId) : null
+
+    const queryCwd = url.searchParams.get('cwd')
+    if (queryCwd && !isWithinAllowedRoots(queryCwd, trustedRoots)) {
+      res.writeHead(403, { 'Content-Type': 'application/json', ...corsHeaders(origin) })
+      res.end(JSON.stringify({ error: 'Forbidden: disallowed cwd path' }))
+      return
+    }
+
+    const cwd = queryCwd || findStateRoot(repoRoot)
+    const engine = new TeamEngine(cwd, sessionId)
+
+    if (pathname === '/api/state' || pathname === '/api/supergraph/team/state') {
+      res.writeHead(200, {
+        'Content-Type': 'application/json',
+        ...corsHeaders(origin)
+      })
+      let state = engine._loadState(sessionId)
+      if (!sessionId && (!state || !state.mission || (Array.isArray(state.tasks) && state.tasks.length === 0))) {
+        const fallback = engine._loadState(null)
+        if (fallback && fallback.mission) {
+          state = fallback
+        }
+      }
+      res.end(JSON.stringify(state))
+      return
+    }
+
+    if (pathname === '/api/init-demo' && req.method === 'POST') {
       try {
-        const demoEngine = new TeamEngine(c, sessionId)
+        const demoEngine = new TeamEngine(cwd, sessionId)
         demoEngine.initMission({
           objective: 'Tái cấu trúc Kiến trúc Multi-Agent & Git Worktree Isolation',
           baseBranch: 'main',
@@ -96,6 +128,21 @@ const server = http.createServer((req, res) => {
           dependencies: [],
           writeScopes: ['packages/core/src/engine.ts']
         })
+        demoEngine.createTask({
+          id: 'task-3-worktree',
+          title: 'Tích hợp Git Worktree Isolation & Merge Lock',
+          wave: 2,
+          dependencies: ['task-1-schema'],
+          writeScopes: ['packages/core/src/worktree.ts']
+        })
+        demoEngine.createTask({
+          id: 'task-4-mcp',
+          title: 'Xây dựng MCP Server & Live Monitor Bridge',
+          wave: 2,
+          dependencies: ['task-2-engine'],
+          writeScopes: ['packages/core/src/mcp-server.ts']
+        })
+
         demoEngine.markMerged({ taskId: 'task-1-schema' })
         demoEngine.claimTask({ taskId: 'task-2-engine', workerId: 'agent-beta' })
         demoEngine.recordRed({ taskId: 'task-2-engine', testOutput: 'FAIL: Task state machine transition invalid' })
@@ -115,41 +162,42 @@ const server = http.createServer((req, res) => {
           const s = demoEngine._loadState(sessionId)
           demoEngine._saveState(s, null)
         }
-      } catch {}
+      } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'application/json', ...corsHeaders(origin) })
+        res.end(JSON.stringify({ error: err.message }))
+        return
+      }
+
+      res.writeHead(200, { 'Content-Type': 'application/json', ...corsHeaders(origin) })
+      res.end(JSON.stringify({ success: true }))
+      return
     }
 
-    res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' })
-    res.end(JSON.stringify({ success: true }))
-    return
-  }
-
-  if (pathname === '/api/task/merge' && req.method === 'POST') {
-    let body = ''
-    req.on('data', chunk => { body += chunk })
-    req.on('end', () => {
-      try {
-        const payload = JSON.parse(body || '{}')
-        if (!payload.taskId) {
-          res.writeHead(400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' })
-          res.end(JSON.stringify({ error: 'taskId is required' }))
-          return
+    if (pathname === '/api/task/merge' && req.method === 'POST') {
+      let body = ''
+      req.on('data', chunk => { body += chunk })
+      req.on('end', () => {
+        try {
+          const payload = JSON.parse(body || '{}')
+          if (!payload.taskId) {
+            res.writeHead(400, { 'Content-Type': 'application/json', ...corsHeaders(origin) })
+            res.end(JSON.stringify({ error: 'taskId is required' }))
+            return
+          }
+          const task = engine.markMerged({ taskId: payload.taskId })
+          res.writeHead(200, { 'Content-Type': 'application/json', ...corsHeaders(origin) })
+          res.end(JSON.stringify({ success: true, task }))
+        } catch (err) {
+          res.writeHead(500, { 'Content-Type': 'application/json', ...corsHeaders(origin) })
+          res.end(JSON.stringify({ error: err.message }))
         }
-        const task = engine.markMerged({ taskId: payload.taskId })
-        res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' })
-        res.end(JSON.stringify({ success: true, task }))
-      } catch (err) {
-        res.writeHead(500, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' })
-        res.end(JSON.stringify({ error: err.message }))
-      }
-    })
-    return
-  }
+      })
+      return
+    }
 
-  if (pathname === '/api/reset' && req.method === 'POST') {
-    const candidateDirs = [cwd, '/Users/trantandat/GIC/Freelancer', '/Users/trantandat/GIC/deepseek-harness'].filter(Boolean)
-    for (const c of candidateDirs) {
+    if (pathname === '/api/reset' && req.method === 'POST') {
       try {
-        const resetEngine = new TeamEngine(c, sessionId)
+        const resetEngine = new TeamEngine(cwd, sessionId)
         if (sessionId) {
           const s1 = resetEngine._loadState(sessionId)
           s1.mission = null
@@ -160,19 +208,23 @@ const server = http.createServer((req, res) => {
         s2.mission = null
         s2.tasks = []
         resetEngine._saveState(s2, null)
-      } catch {}
+      } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'application/json', ...corsHeaders(origin) })
+        res.end(JSON.stringify({ error: err.message }))
+        return
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json', ...corsHeaders(origin) })
+      res.end(JSON.stringify({ success: true }))
+      return
     }
-    res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' })
-    res.end(JSON.stringify({ success: true }))
-    return
-  }
 
-  res.writeHead(200, {
-    'Content-Type': 'text/html; charset=utf-8',
-    'Access-Control-Allow-Origin': '*'
+    res.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      ...corsHeaders(origin)
+    })
+    res.end(getTeamUiHtml())
   })
-  res.end(getTeamUiHtml())
-})
+}
 
 function openBrowser(url) {
   const start = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'start' : 'xdg-open'
@@ -181,22 +233,28 @@ function openBrowser(url) {
   } catch {}
 }
 
-server.on('error', (err) => {
-  if (err.code === 'EADDRINUSE') {
-    console.log(`[Supergraph Team UI] Already running at http://127.0.0.1:${PORT}`)
+const isEntrypoint = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+
+if (isEntrypoint) {
+  const server = createTeamUiServer({ repoRoot: process.cwd() })
+
+  server.on('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+      console.log(`[Supergraph Team UI] Already running at http://127.0.0.1:${PORT}`)
+      if (process.argv.includes('--open')) {
+        openBrowser(`http://127.0.0.1:${PORT}`)
+      }
+      process.exit(0)
+    } else {
+      console.error(`[Supergraph Team UI] Server error:`, err)
+      process.exit(1)
+    }
+  })
+
+  server.listen(PORT, '127.0.0.1', () => {
+    console.log(`[Supergraph Team UI] Running at http://127.0.0.1:${PORT}`)
     if (process.argv.includes('--open')) {
       openBrowser(`http://127.0.0.1:${PORT}`)
     }
-    process.exit(0)
-  } else {
-    console.error(`[Supergraph Team UI] Server error:`, err)
-    process.exit(1)
-  }
-})
-
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`[Supergraph Team UI] Running at http://127.0.0.1:${PORT}`)
-  if (process.argv.includes('--open')) {
-    openBrowser(`http://127.0.0.1:${PORT}`)
-  }
-})
+  })
+}
